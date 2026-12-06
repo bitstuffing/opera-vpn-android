@@ -1,31 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dnsLogRootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#FF111520"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="20dp">
 
-    <TextView
+    <!-- Header Card -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/dns_log_title"
-        android:textColor="#FFFFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:background="@drawable/bg_card_surface"
+        android:orientation="vertical"
+        android:padding="16dp">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/dns_log_title"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/logSummaryText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#FF94A3B8"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+    <!-- Log Entries Card -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="14dp"
         android:layout_weight="1"
-        android:layout_marginTop="16dp">
+        android:background="@drawable/bg_card_surface"
+        android:padding="10dp">
 
         <ListView
             android:id="@+id/logList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#FF1C1C22"
-            android:divider="#FF33333D"
-            android:dividerHeight="1dp"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp"
+            android:listSelector="@android:color/transparent"
             android:scrollbars="vertical" />
 
         <TextView
@@ -34,50 +57,61 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
+            android:padding="20dp"
             android:text="@string/log_empty"
-            android:textColor="#FFB0B0B8"
+            android:textColor="#FF94A3B8"
             android:textSize="14sp"
             android:visibility="gone" />
 
     </FrameLayout>
 
+    <!-- Action Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/refreshLogButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="1"
-            android:backgroundTint="#FF33333D"
-            android:minHeight="48dp"
+            android:background="@drawable/bg_secondary_button"
+            android:backgroundTint="@null"
+            android:stateListAnimator="@null"
             android:text="@string/refresh"
-            android:textColor="#FFFFFFFF" />
+            android:textAllCaps="false"
+            android:textColor="#FFE2E8F0"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/clearLogButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="5dp"
             android:layout_weight="1"
-            android:backgroundTint="#FF33333D"
-            android:minHeight="48dp"
+            android:background="@drawable/bg_danger_button"
+            android:backgroundTint="@null"
+            android:stateListAnimator="@null"
             android:text="@string/clear_log"
-            android:textColor="#FFFFFFFF" />
+            android:textAllCaps="false"
+            android:textColor="#FFFCA5A5"
+            android:textStyle="bold" />
 
     </LinearLayout>
 
     <Button
         android:id="@+id/logBackButton"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:backgroundTint="#FF33333D"
-        android:minHeight="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_secondary_button"
+        android:backgroundTint="@null"
+        android:stateListAnimator="@null"
         android:text="@string/back"
-        android:textColor="#FFFFFFFF" />
+        android:textAllCaps="false"
+        android:textColor="#FFE2E8F0" />
 
 </LinearLayout>

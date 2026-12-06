@@ -6,10 +6,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.AdapterView
-import android.widget.ArrayAdapter
+import android.widget.BaseAdapter
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -23,7 +27,8 @@ class DnsLogActivity : Activity() {
 
     private lateinit var logList: ListView
     private lateinit var emptyLogText: TextView
-    private lateinit var adapter: ArrayAdapter<String>
+    private lateinit var logSummaryText: TextView
+    private lateinit var adapter: LogAdapter
     private var entries: List<DnsLog.Entry> = emptyList()
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -34,9 +39,11 @@ class DnsLogActivity : Activity() {
         DnsLog.init(applicationContext)
 
         setContentView(R.layout.activity_dns_log)
+        applySystemBarInsets()
 
         logList = findViewById(R.id.logList)
         emptyLogText = findViewById(R.id.emptyLogText)
+        logSummaryText = findViewById(R.id.logSummaryText)
         adapter = LogAdapter()
         logList.adapter = adapter
         logList.emptyView = emptyLogText
@@ -56,20 +63,40 @@ class DnsLogActivity : Activity() {
         refresh()
     }
 
+    private fun applySystemBarInsets() {
+        val root = findViewById<View>(R.id.dnsLogRootContainer)
+        val basePadding = dp(20f)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val topInset = maxOf(
+                insets.getInsets(WindowInsets.Type.statusBars()).top,
+                insets.getInsets(WindowInsets.Type.displayCutout()).top
+            )
+            val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            root.setPadding(
+                basePadding,
+                basePadding + topInset,
+                basePadding,
+                basePadding + bottomInset
+            )
+            insets
+        }
+        root.requestApplyInsets()
+    }
+
     private fun refresh() {
         entries = DnsLog.snapshot()
-        adapter.clear()
-        adapter.addAll(entries.map(::format))
+        val stats = DnsLog.stats()
+        logSummaryText.text = getString(R.string.dns_stats, stats.blocked, stats.allowed)
         adapter.notifyDataSetChanged()
         emptyLogText.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun format(entry: DnsLog.Entry): String {
+    private fun formatMeta(entry: DnsLog.Entry): String {
         val time = synchronized(timeFormat) { timeFormat.format(Date(entry.time)) }
         return if (entry.detail.isBlank()) {
-            getString(R.string.log_entry_no_detail, time, entry.domain, entry.type, entry.decision)
+            "$time · ${entry.type}"
         } else {
-            getString(R.string.log_entry, time, entry.domain, entry.type, entry.decision, entry.detail)
+            "$time · ${entry.type} · ${entry.detail}"
         }
     }
 
@@ -121,18 +148,81 @@ class DnsLogActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    private inner class LogAdapter : ArrayAdapter<String>(
-        this@DnsLogActivity,
-        android.R.layout.simple_list_item_1
-    ) {
-        override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-            val view = super.getView(position, convertView, parent)
-            (view as? TextView)?.setTextColor(COLOR_PRIMARY)
-            return view
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
+
+    private inner class LogAdapter : BaseAdapter() {
+        override fun getCount(): Int = entries.size
+        override fun getItem(position: Int): DnsLog.Entry = entries[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val entry = getItem(position)
+            val isBlocked = entry.decision.equals("BLOCK", ignoreCase = true) ||
+                entry.decision.equals("BLOCKED", ignoreCase = true)
+
+            val row = (convertView as? LinearLayout) ?: LinearLayout(this@DnsLogActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.bg_input_field)
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                layoutParams = AbsListViewLayoutParams()
+            }
+            row.removeAllViews()
+
+            val textCol = LinearLayout(this@DnsLogActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginEnd = dp(10f)
+                }
+            }
+
+            val domainView = TextView(this@DnsLogActivity).apply {
+                text = entry.domain
+                setTextColor(COLOR_PRIMARY)
+                textSize = 14f
+            }
+
+            val metaView = TextView(this@DnsLogActivity).apply {
+                text = formatMeta(entry)
+                setTextColor(COLOR_SECONDARY)
+                textSize = 12f
+            }
+
+            textCol.addView(domainView)
+            textCol.addView(metaView)
+
+            val badgeView = TextView(this@DnsLogActivity).apply {
+                text = entry.decision
+                textSize = 11f
+                setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+                if (isBlocked) {
+                    setBackgroundResource(R.drawable.bg_pill_blocked)
+                    setTextColor(COLOR_BLOCKED_TEXT)
+                } else {
+                    setBackgroundResource(R.drawable.bg_pill_allowed)
+                    setTextColor(COLOR_ALLOWED_TEXT)
+                }
+            }
+
+            row.addView(textCol)
+            row.addView(badgeView)
+            return row
         }
+
+        private fun AbsListViewLayoutParams() = android.widget.AbsListView.LayoutParams(
+            android.widget.AbsListView.LayoutParams.MATCH_PARENT,
+            android.widget.AbsListView.LayoutParams.WRAP_CONTENT
+        )
     }
 
     private companion object {
         const val COLOR_PRIMARY = 0xFFFFFFFF.toInt()
+        const val COLOR_SECONDARY = 0xFF94A3B8.toInt()
+        const val COLOR_BLOCKED_TEXT = 0xFFFCA5A5.toInt()
+        const val COLOR_ALLOWED_TEXT = 0xFF86EFAC.toInt()
     }
 }
