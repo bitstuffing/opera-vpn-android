@@ -1,146 +1,245 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#FF111520"
     android:fillViewport="true">
 
     <LinearLayout
+        android:id="@+id/mainContentContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
-        <TextView
+        <!-- Top Header -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/title"
-            android:textColor="#FFFFFFFF"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/title"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/subtitle"
+                    android:textColor="#FF94A3B8"
+                    android:textSize="13sp" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/statusBadgeText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_status"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="@string/status_disconnected"
+                android:textColor="#FF93C5FD"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Futuristic Vector World Map Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/subtitle"
-            android:textColor="#FFB0B0B8"
-            android:textSize="14sp" />
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_card_surface"
+            android:orientation="vertical"
+            android:padding="12dp">
 
-        <Switch
-            android:id="@+id/enableSwitch"
+            <com.github.bitstuffing.operavpn.WorldMapView
+                android:id="@+id/worldMapView"
+                android:layout_width="match_parent"
+                android:layout_height="184dp"
+                android:background="@drawable/bg_map_container" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/status_disconnected"
+                android:textColor="#FFE2E8F0"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/region_tap_hint"
+                android:textColor="#FF64748B"
+                android:textSize="11sp" />
+
+        </LinearLayout>
+
+        <!-- Compact Action & Region Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:focusable="true"
-            android:padding="12dp"
-            android:text="@string/enable_switch"
-            android:textColor="#FFFFFFFF"
-            android:textSize="18sp" />
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_surface"
+            android:orientation="vertical"
+            android:padding="12dp">
 
-        <TextView
+            <Button
+                android:id="@+id/connectActionButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_connect_button_idle"
+                android:backgroundTint="@null"
+                android:stateListAnimator="@null"
+                android:text="@string/connect_vpn"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/region_label"
+                    android:textColor="#FF94A3B8"
+                    android:textSize="12sp" />
+
+                <Spinner
+                    android:id="@+id/regionSpinner"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:minHeight="40dp"
+                    android:spinnerMode="dropdown" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Telemetry & DNS Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/region_label"
-            android:textColor="#FFB0B0B8"
-            android:textSize="13sp" />
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card_surface"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <Spinner
-            android:id="@+id/regionSpinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:minHeight="48dp"
-            android:spinnerMode="dropdown" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/traffic_label"
+                android:textColor="#FF94A3B8"
+                android:textSize="12sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/status_label"
-            android:textColor="#FFB0B0B8"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/trafficTotalsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/traffic_placeholder"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/statusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/status_disconnected"
-            android:textColor="#FFFFFFFF"
-            android:textSize="16sp" />
+            <TextView
+                android:id="@+id/trafficSpeedText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/speed_placeholder"
+                android:textColor="#FF93C5FD"
+                android:textSize="13sp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/traffic_label"
-            android:textColor="#FFB0B0B8"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/statsText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/dns_stats_placeholder"
+                android:textColor="#FFCBD5E1"
+                android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/trafficTotalsText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/traffic_placeholder"
-            android:textColor="#FFFFFFFF"
-            android:textSize="16sp" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/trafficSpeedText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/speed_placeholder"
-            android:textColor="#FFB0B0B8"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/statsText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/dns_stats_placeholder"
-            android:textColor="#FFB0B0B8"
-            android:textSize="14sp" />
-
+        <!-- Actions -->
         <Button
             android:id="@+id/reconnectButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:backgroundTint="#FF33333D"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_primary_button"
+            android:backgroundTint="@null"
             android:minHeight="48dp"
             android:text="@string/reconnect"
-            android:textColor="#FFFFFFFF" />
+            android:textColor="#FFFFFFFF"
+            android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/dnsFilterButton"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="#FF33333D"
-            android:minHeight="48dp"
-            android:text="@string/dns_filter"
-            android:textColor="#FFFFFFFF" />
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/dnsLogButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="#FF33333D"
-            android:minHeight="48dp"
-            android:text="@string/dns_log"
-            android:textColor="#FFFFFFFF" />
+            <Button
+                android:id="@+id/dnsFilterButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_secondary_button"
+                android:backgroundTint="@null"
+                android:minHeight="48dp"
+                android:text="@string/dns_filter"
+                android:textColor="#FFE2E8F0" />
+
+            <Button
+                android:id="@+id/dnsLogButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_secondary_button"
+                android:backgroundTint="@null"
+                android:minHeight="48dp"
+                android:text="@string/dns_log"
+                android:textColor="#FFE2E8F0" />
+
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="18dp"
             android:text="@string/hint"
-            android:textColor="#FF808088"
+            android:textColor="#FF64748B"
             android:textSize="12sp" />
 
     </LinearLayout>

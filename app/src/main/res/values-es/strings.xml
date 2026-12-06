@@ -3,7 +3,11 @@
     <string name="title">Opera VPN</string>
     <string name="subtitle">Ruta tu tráfico por el túnel de Opera</string>
     <string name="enable_switch">Activar VPN</string>
+    <string name="connect_vpn">Conectar VPN</string>
+    <string name="disconnect_vpn">Desconectar VPN</string>
+    <string name="connecting_vpn">Conectando VPN…</string>
     <string name="region_label">Región</string>
+    <string name="region_tap_hint">Toca AM, EU o AS en el mapa o usa el selector</string>
     <string name="default_region">EU</string>
     <string name="region_am">AM — Americas</string>
     <string name="region_eu">EU — Europe</string>
