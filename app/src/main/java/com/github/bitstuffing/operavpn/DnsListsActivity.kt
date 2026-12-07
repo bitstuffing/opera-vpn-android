@@ -7,6 +7,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.Button
@@ -25,6 +26,7 @@ import java.util.Locale
 class DnsListsActivity : Activity() {
 
     private lateinit var listView: ListView
+    private lateinit var emptyListsText: TextView
     private lateinit var adapter: ListAdapter
     private var entries: List<DnsList> = emptyList()
     private val timeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
@@ -33,10 +35,13 @@ class DnsListsActivity : Activity() {
         super.onCreate(savedInstanceState)
         DnsLists.init(applicationContext)
         setContentView(R.layout.activity_dns_lists)
+        applySystemBarInsets()
 
         listView = findViewById(R.id.listsList)
+        emptyListsText = findViewById(R.id.emptyListsText)
         adapter = ListAdapter()
         listView.adapter = adapter
+        listView.emptyView = emptyListsText
 
         findViewById<Button>(R.id.addLocalListButton).setOnClickListener { promptLocal() }
         findViewById<Button>(R.id.addRemoteListButton).setOnClickListener { promptRemote() }
@@ -49,24 +54,61 @@ class DnsListsActivity : Activity() {
         refresh()
     }
 
+    private fun applySystemBarInsets() {
+        val root = findViewById<View>(R.id.dnsListsRootContainer)
+        val basePadding = dp(20f)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val topInset = maxOf(
+                insets.getInsets(WindowInsets.Type.statusBars()).top,
+                insets.getInsets(WindowInsets.Type.displayCutout()).top
+            )
+            val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            root.setPadding(
+                basePadding,
+                basePadding + topInset,
+                basePadding,
+                basePadding + bottomInset
+            )
+            insets
+        }
+        root.requestApplyInsets()
+    }
+
     private fun refresh() {
         entries = DnsLists.snapshot()
         adapter.notifyDataSetChanged()
-        findViewById<View>(R.id.listsList).visibility =
-            if (entries.isEmpty()) View.GONE else View.VISIBLE
+        emptyListsText.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun styledInput(hintText: String, inputTypeFlag: Int, multiLine: Boolean = false): EditText {
+        return EditText(this).apply {
+            hint = hintText
+            inputType = inputTypeFlag
+            setTextColor(COLOR_PRIMARY)
+            setHintTextColor(COLOR_SECONDARY)
+            setBackgroundResource(R.drawable.bg_input_field)
+            textSize = 14f
+            if (multiLine) {
+                gravity = Gravity.TOP or Gravity.START
+                minLines = 7
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            } else {
+                minHeight = dp(46f)
+                setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+            }
+        }
     }
 
     private fun promptLocal() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.list_name_hint)
-            inputType = InputType.TYPE_CLASS_TEXT
-            setTextColor(COLOR_PRIMARY)
-            setHintColor()
-            setPadding(24, 16, 24, 16)
+        val input = styledInput(getString(R.string.list_name_hint), InputType.TYPE_CLASS_TEXT)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
+            addView(input)
         }
         AlertDialog.Builder(this)
             .setTitle(R.string.new_local_list)
-            .setView(input)
+            .setView(container)
             .setPositiveButton(R.string.add) { _, _ ->
                 try {
                     val list = DnsLists.addLocal(input.text.toString())
@@ -84,17 +126,19 @@ class DnsListsActivity : Activity() {
     private fun promptRemote() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 16, 24, 16)
+            setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
         }
-        val nameInput = EditText(this).apply {
-            hint = getString(R.string.list_name_hint)
-            inputType = InputType.TYPE_CLASS_TEXT
-            setTextColor(COLOR_PRIMARY)
-        }
-        val urlInput = EditText(this).apply {
-            hint = getString(R.string.list_url_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setTextColor(COLOR_PRIMARY)
+        val nameInput = styledInput(getString(R.string.list_name_hint), InputType.TYPE_CLASS_TEXT)
+        val urlInput = styledInput(
+            getString(R.string.list_url_hint),
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(10f)
+            }
         }
         container.addView(nameInput)
         container.addView(urlInput)
@@ -147,17 +191,21 @@ class DnsListsActivity : Activity() {
     }
 
     private fun promptDomains(list: DnsList) {
-        val input = EditText(this).apply {
-            hint = getString(R.string.list_domains_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            setTextColor(COLOR_PRIMARY)
+        val input = styledInput(
+            getString(R.string.list_domains_hint),
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+            multiLine = true
+        ).apply {
             setText(list.domains.sorted().joinToString("\n"))
-            gravity = Gravity.TOP
-            minLines = 8
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
+            addView(input)
         }
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.edit_domains))
-            .setView(input)
+            .setView(container)
             .setPositiveButton(R.string.save) { _, _ ->
                 val count = DnsLists.updateDomains(list.id, input.text.toString())
                 toast(getString(R.string.list_domains_saved, count))
@@ -224,13 +272,11 @@ class DnsListsActivity : Activity() {
         }
     }
 
-    private fun EditText.setHintColor() {
-        setHintTextColor(COLOR_SECONDARY)
-    }
-
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
+
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 
     private inner class ListAdapter : BaseAdapter() {
         override fun getCount(): Int = entries.size
@@ -239,23 +285,56 @@ class DnsListsActivity : Activity() {
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val list = getItem(position)
-            val row = LinearLayout(this@DnsListsActivity).apply {
+            val row = (convertView as? LinearLayout) ?: LinearLayout(this@DnsListsActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(4, 12, 4, 12)
+                setBackgroundResource(R.drawable.bg_input_field)
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
                 layoutParams = AbsListView.LayoutParams(
                     AbsListView.LayoutParams.MATCH_PARENT,
                     AbsListView.LayoutParams.WRAP_CONTENT
                 )
             }
-            val title = TextView(this@DnsListsActivity).apply {
-                text = buildString {
-                    append(if (list.enabled) "✓ " else "✗ ")
-                    append(list.name)
-                    if (list.isRemote) append(" · URL")
-                }
-                setTextColor(COLOR_PRIMARY)
-                textSize = 16f
+            row.removeAllViews()
+
+            val headerRow = LinearLayout(this@DnsListsActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
+
+            val title = TextView(this@DnsListsActivity).apply {
+                text = if (list.isRemote) "${list.name} · URL" else list.name
+                setTextColor(COLOR_PRIMARY)
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginEnd = dp(8f)
+                }
+            }
+
+            val badge = TextView(this@DnsListsActivity).apply {
+                text = if (list.enabled) getString(R.string.list_state_on) else getString(R.string.list_state_off)
+                textSize = 11f
+                setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+                if (list.enabled) {
+                    setBackgroundResource(R.drawable.bg_pill_allowed)
+                    setTextColor(COLOR_ENABLED_TEXT)
+                } else {
+                    setBackgroundResource(R.drawable.bg_pill_blocked)
+                    setTextColor(COLOR_DISABLED_TEXT)
+                }
+            }
+
+            headerRow.addView(title)
+            headerRow.addView(badge)
+
             val detail = TextView(this@DnsListsActivity).apply {
                 text = getString(
                     R.string.list_row_detail,
@@ -264,38 +343,75 @@ class DnsListsActivity : Activity() {
                 )
                 setTextColor(COLOR_SECONDARY)
                 textSize = 12f
-            }
-            val actions = LinearLayout(this@DnsListsActivity).apply { orientation = LinearLayout.HORIZONTAL }
-            val edit = Button(this@DnsListsActivity).apply {
-                text = getString(if (list.isRemote) R.string.update_list else R.string.edit_domains)
-                textSize = 11f
-                minimumWidth = 0
-                setPadding(8, 2, 8, 2)
-                setOnClickListener {
-                    if (list.isRemote) refresh(list) else promptDomains(list)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(3f)
                 }
             }
-            val toggle = Button(this@DnsListsActivity).apply {
-                text = getString(if (list.enabled) R.string.disable_list else R.string.enable_list)
-                textSize = 11f
-                minimumWidth = 0
-                setPadding(8, 2, 8, 2)
-                setOnClickListener {
+
+            val actions = LinearLayout(this@DnsListsActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(8f)
+                }
+            }
+
+            fun actionButton(label: String, danger: Boolean = false, marginEndDp: Float = 6f, onClick: () -> Unit): Button {
+                return Button(this@DnsListsActivity).apply {
+                    text = label
+                    textSize = 11f
+                    isAllCaps = false
+                    stateListAnimator = null
+                    backgroundTintList = null
+                    minimumWidth = 0
+                    minimumHeight = dp(34f)
+                    setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+                    if (danger) {
+                        setBackgroundResource(R.drawable.bg_danger_button)
+                        setTextColor(COLOR_DANGER_TEXT)
+                    } else {
+                        setBackgroundResource(R.drawable.bg_secondary_button)
+                        setTextColor(COLOR_BUTTON_TEXT)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1f
+                    ).apply {
+                        marginEnd = dp(marginEndDp)
+                    }
+                    setOnClickListener { onClick() }
+                }
+            }
+
+            val edit = actionButton(
+                label = getString(if (list.isRemote) R.string.update_list else R.string.edit_domains),
+                onClick = { if (list.isRemote) refresh(list) else promptDomains(list) }
+            )
+            val toggle = actionButton(
+                label = getString(if (list.enabled) R.string.disable_list else R.string.enable_list),
+                onClick = {
                     DnsLists.setEnabled(list.id, !list.enabled)
                     refresh()
                 }
-            }
-            val delete = Button(this@DnsListsActivity).apply {
-                text = getString(R.string.delete)
-                textSize = 11f
-                minimumWidth = 0
-                setPadding(8, 2, 8, 2)
-                setOnClickListener { confirmDelete(list) }
-            }
+            )
+            val delete = actionButton(
+                label = getString(R.string.delete),
+                danger = true,
+                marginEndDp = 0f,
+                onClick = { confirmDelete(list) }
+            )
+
             actions.addView(edit)
             actions.addView(toggle)
             actions.addView(delete)
-            row.addView(title)
+
+            row.addView(headerRow)
             row.addView(detail)
             row.addView(actions)
             row.setOnClickListener { showListActions(list) }
@@ -305,6 +421,10 @@ class DnsListsActivity : Activity() {
 
     private companion object {
         const val COLOR_PRIMARY = 0xFFFFFFFF.toInt()
-        const val COLOR_SECONDARY = 0xFFB0B0B8.toInt()
+        const val COLOR_SECONDARY = 0xFF94A3B8.toInt()
+        const val COLOR_BUTTON_TEXT = 0xFFE2E8F0.toInt()
+        const val COLOR_DANGER_TEXT = 0xFFFCA5A5.toInt()
+        const val COLOR_ENABLED_TEXT = 0xFF86EFAC.toInt()
+        const val COLOR_DISABLED_TEXT = 0xFFFCA5A5.toInt()
     }
 }
