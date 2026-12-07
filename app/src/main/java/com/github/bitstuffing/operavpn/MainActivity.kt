@@ -11,10 +11,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.ScrollView
 import android.widget.Spinner
-import android.widget.Switch
 import android.widget.TextView
 import com.github.bitstuffing.operavpn.dns.DnsLists
 import com.github.bitstuffing.operavpn.dns.DnsLog
@@ -22,9 +23,11 @@ import com.github.bitstuffing.operavpn.dns.DnsSettings
 
 class MainActivity : Activity() {
 
-    private lateinit var enableSwitch: Switch
+    private lateinit var connectActionButton: Button
     private lateinit var regionSpinner: Spinner
+    private lateinit var statusBadgeText: TextView
     private lateinit var statusText: TextView
+    private lateinit var worldMapView: WorldMapView
     private lateinit var trafficTotalsText: TextView
     private lateinit var trafficSpeedText: TextView
     private lateinit var statsText: TextView
@@ -39,7 +42,6 @@ class MainActivity : Activity() {
 
     private var selectedRegion: String = DEFAULT_REGION
     private var pendingAction: String = OperaVpnService.ACTION_CONNECT
-    private var updatingUi = false
     private var updatingRegion = false
 
     private val stateListener: (VpnState.Status) -> Unit = { status ->
@@ -54,19 +56,22 @@ class MainActivity : Activity() {
         DnsLog.init(applicationContext)
 
         setContentView(R.layout.activity_main)
+        applySystemBarInsets()
 
-        enableSwitch = findViewById(R.id.enableSwitch)
+        connectActionButton = findViewById(R.id.connectActionButton)
         regionSpinner = findViewById(R.id.regionSpinner)
+        statusBadgeText = findViewById(R.id.statusBadgeText)
         statusText = findViewById(R.id.statusText)
+        worldMapView = findViewById(R.id.worldMapView)
         trafficTotalsText = findViewById(R.id.trafficTotalsText)
         trafficSpeedText = findViewById(R.id.trafficSpeedText)
         statsText = findViewById(R.id.statsText)
 
         setupRegionSpinner()
+        setupWorldMap()
 
-        enableSwitch.setOnCheckedChangeListener { _, checked ->
-            if (updatingUi) return@setOnCheckedChangeListener
-            if (checked) requestStart() else stopVpn()
+        connectActionButton.setOnClickListener {
+            if (vpnActive()) stopVpn() else requestStart()
         }
 
         findViewById<Button>(R.id.reconnectButton).setOnClickListener { reconnect() }
@@ -103,6 +108,54 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
+    private fun applySystemBarInsets() {
+        val scrollView = findViewById<ScrollView>(R.id.mainScrollView)
+        val content = findViewById<View>(R.id.mainContentContainer)
+        val basePadding = (20 * resources.displayMetrics.density).toInt()
+        scrollView.setOnApplyWindowInsetsListener { _, insets ->
+            val topInset = maxOf(
+                insets.getInsets(WindowInsets.Type.statusBars()).top,
+                insets.getInsets(WindowInsets.Type.displayCutout()).top
+            )
+            val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            content.setPadding(
+                basePadding,
+                basePadding + topInset,
+                basePadding,
+                basePadding + bottomInset
+            )
+            insets
+        }
+        scrollView.requestApplyInsets()
+    }
+
+    private fun setupWorldMap() {
+        worldMapView.setOnRegionTapListener { tappedRegion ->
+            selectRegion(tappedRegion, triggerReconnectIfActive = true)
+        }
+    }
+
+    private fun selectRegion(region: String, triggerReconnectIfActive: Boolean) {
+        val regions = DnsSettings.REGIONS.ifEmpty { listOf(DEFAULT_REGION) }
+        val normalized = region.trim().uppercase().takeIf { it in regions } ?: DEFAULT_REGION
+        DnsSettings.region = normalized
+
+        val index = regions.indexOf(normalized).coerceAtLeast(0)
+        if (regionSpinner.selectedItemPosition != index) {
+            updatingRegion = true
+            regionSpinner.setSelection(index)
+            updatingRegion = false
+        }
+
+        val regionChanged = normalized != selectedRegion
+        selectedRegion = normalized
+        worldMapView.setConnectionState(resolveMapRegion(VpnState.get()), VpnState.get().phase)
+
+        if (regionChanged && triggerReconnectIfActive && vpnActive()) {
+            prepareAndStart(OperaVpnService.ACTION_RECONNECT)
+        }
+    }
+
     private fun setupRegionSpinner() {
         val regions = DnsSettings.REGIONS.ifEmpty { listOf(DEFAULT_REGION) }
         val labels = regions.map { region ->
@@ -121,10 +174,7 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>, view: View?, position: Int, id: Long) {
                 if (updatingRegion) return
                 val region = regions.getOrNull(position) ?: return
-                DnsSettings.region = region
-                if (region == selectedRegion) return
-                selectedRegion = region
-                if (vpnActive()) prepareAndStart(OperaVpnService.ACTION_RECONNECT)
+                selectRegion(region, triggerReconnectIfActive = true)
             }
 
             override fun onNothingSelected(parent: android.widget.AdapterView<*>) = Unit
@@ -144,6 +194,15 @@ class MainActivity : Activity() {
         return phase == VpnState.Phase.CONNECTING || phase == VpnState.Phase.CONNECTED
     }
 
+    private fun resolveMapRegion(status: VpnState.Status): String {
+        if (status.phase == VpnState.Phase.CONNECTED && status.detail.isNotBlank()) {
+            val parts = status.detail.split("·").map { it.trim().uppercase() }
+            val connectedRegion = parts.lastOrNull { it in DnsSettings.REGIONS }
+            if (connectedRegion != null) return connectedRegion
+        }
+        return selectedRegion
+    }
+
     private fun render(status: VpnState.Status) {
         statusText.text = when (status.phase) {
             VpnState.Phase.DISCONNECTED -> getString(R.string.status_disconnected)
@@ -156,12 +215,41 @@ class MainActivity : Activity() {
                 else "${getString(R.string.status_error)} · ${status.detail}"
         }
 
-        val shouldBeOn = status.phase == VpnState.Phase.CONNECTING ||
-                status.phase == VpnState.Phase.CONNECTED
-        if (enableSwitch.isChecked != shouldBeOn) {
-            updatingUi = true
-            enableSwitch.isChecked = shouldBeOn
-            updatingUi = false
+        when (status.phase) {
+            VpnState.Phase.DISCONNECTED -> {
+                statusBadgeText.text = getString(R.string.status_disconnected)
+                statusBadgeText.setTextColor(BADGE_DISCONNECTED_TEXT)
+            }
+            VpnState.Phase.CONNECTING -> {
+                statusBadgeText.text = getString(R.string.status_connecting)
+                statusBadgeText.setTextColor(BADGE_CONNECTING_TEXT)
+            }
+            VpnState.Phase.CONNECTED -> {
+                val mapRegion = resolveMapRegion(status)
+                statusBadgeText.text = "${getString(R.string.status_connected)} · $mapRegion"
+                statusBadgeText.setTextColor(BADGE_CONNECTED_TEXT)
+            }
+            VpnState.Phase.ERROR -> {
+                statusBadgeText.text = getString(R.string.status_error)
+                statusBadgeText.setTextColor(BADGE_ERROR_TEXT)
+            }
+        }
+
+        worldMapView.setConnectionState(resolveMapRegion(status), status.phase)
+
+        when (status.phase) {
+            VpnState.Phase.CONNECTED -> {
+                connectActionButton.text = getString(R.string.disconnect_vpn)
+                connectActionButton.setBackgroundResource(R.drawable.bg_connect_button_active)
+            }
+            VpnState.Phase.CONNECTING -> {
+                connectActionButton.text = getString(R.string.connecting_vpn)
+                connectActionButton.setBackgroundResource(R.drawable.bg_connect_button_connecting)
+            }
+            else -> {
+                connectActionButton.text = getString(R.string.connect_vpn)
+                connectActionButton.setBackgroundResource(R.drawable.bg_connect_button_idle)
+            }
         }
         updateStats()
     }
@@ -255,7 +343,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Keeps the dark/white look without depending on AppCompat or Material. */
     private inner class RegionAdapter(labels: List<String>) :
         ArrayAdapter<String>(this@MainActivity, 0, labels) {
 
@@ -292,5 +379,9 @@ class MainActivity : Activity() {
         const val TEXT_COLOR = 0xFFFFFFFF.toInt()
         const val DROPDOWN_BACKGROUND = 0xFF22222B.toInt()
         const val TEXT_SIZE_SP = 16f
+        const val BADGE_DISCONNECTED_TEXT = 0xFF93C5FD.toInt()
+        const val BADGE_CONNECTING_TEXT = 0xFFFBBF24.toInt()
+        const val BADGE_CONNECTED_TEXT = 0xFF4ADE80.toInt()
+        const val BADGE_ERROR_TEXT = 0xFFF87171.toInt()
     }
 }

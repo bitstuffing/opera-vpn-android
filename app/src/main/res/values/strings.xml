@@ -3,7 +3,11 @@
     <string name="title">Opera VPN</string>
     <string name="subtitle">Route your traffic through Opera\'s tunnel</string>
     <string name="enable_switch">Enable VPN</string>
+    <string name="connect_vpn">Connect VPN</string>
+    <string name="disconnect_vpn">Disconnect VPN</string>
+    <string name="connecting_vpn">Connecting VPN…</string>
     <string name="region_label">Region</string>
+    <string name="region_tap_hint">Tap AM, EU, or AS on the map or use the selector</string>
     <string name="default_region">EU</string>
     <string name="region_am">AM — Americas</string>
     <string name="region_eu">EU — Europe</string>
@@ -22,6 +26,7 @@
     <string name="dns_stats">DNS: %1$d blocked / %2$d allowed</string>
     <string name="notification_channel">VPN</string>
     <string name="notification_title">Opera VPN</string>
+    <string name="notification_blocked">Domains blocked: %1$d</string>
     <string name="permission_denied">VPN permission denied</string>
     <string name="hint">TCP and DNS are routed through Opera\'s tunnel; other UDP exits via local relay. Includes DNS ad blocking and query log.</string>
 

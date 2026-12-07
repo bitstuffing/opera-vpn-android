@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -33,6 +36,7 @@ class DnsFilterActivity : Activity() {
         DnsLists.init(applicationContext)
 
         setContentView(R.layout.activity_dns_filter)
+        applySystemBarInsets()
 
         adBlockSwitch = findViewById(R.id.adBlockSwitch)
         blockInput = findViewById(R.id.blockRuleInput)
@@ -70,6 +74,27 @@ class DnsFilterActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshSummary()
+    }
+
+    private fun applySystemBarInsets() {
+        val scrollView = findViewById<ScrollView>(R.id.dnsFilterScrollView)
+        val content = findViewById<View>(R.id.dnsFilterContentContainer)
+        val basePadding = dp(20f)
+        scrollView.setOnApplyWindowInsetsListener { _, insets ->
+            val topInset = maxOf(
+                insets.getInsets(WindowInsets.Type.statusBars()).top,
+                insets.getInsets(WindowInsets.Type.displayCutout()).top
+            )
+            val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            content.setPadding(
+                basePadding,
+                basePadding + topInset,
+                basePadding,
+                basePadding + bottomInset
+            )
+            insets
+        }
+        scrollView.requestApplyInsets()
     }
 
     private fun refreshSummary() {
@@ -117,7 +142,8 @@ class DnsFilterActivity : Activity() {
     private fun emptyRow(): TextView = TextView(this).apply {
         text = getString(R.string.no_rules)
         setTextColor(COLOR_SECONDARY)
-        textSize = 14f
+        textSize = 13f
+        setPadding(0, dp(4f), 0, dp(4f))
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -128,30 +154,40 @@ class DnsFilterActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_input_field)
+            setPadding(dp(12f), dp(6f), dp(8f), dp(6f))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply {
+                topMargin = dp(6f)
+            }
         }
 
         val label = TextView(this).apply {
             text = rule
             setTextColor(COLOR_PRIMARY)
             textSize = 14f
-            setPadding(0, 8, 8, 8)
             layoutParams = LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 1f
-            )
+            ).apply {
+                marginEnd = dp(8f)
+            }
         }
 
         val remove = Button(this).apply {
             text = getString(R.string.remove)
-            setTextColor(COLOR_PRIMARY)
+            setTextColor(COLOR_DANGER_TEXT)
             textSize = 12f
+            isAllCaps = false
+            stateListAnimator = null
+            backgroundTintList = null
+            setBackgroundResource(R.drawable.bg_danger_button)
             minimumWidth = 0
-            setPadding(8, 4, 8, 4)
+            minimumHeight = dp(36f)
+            setPadding(dp(12f), dp(4f), dp(12f), dp(4f))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -181,9 +217,12 @@ class DnsFilterActivity : Activity() {
         }
     }
 
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
+
     private companion object {
         const val DEFAULT_LIMIT = 12
         const val COLOR_PRIMARY = 0xFFFFFFFF.toInt()
-        const val COLOR_SECONDARY = 0xFFB0B0B8.toInt()
+        const val COLOR_SECONDARY = 0xFF94A3B8.toInt()
+        const val COLOR_DANGER_TEXT = 0xFFFCA5A5.toInt()
     }
 }
